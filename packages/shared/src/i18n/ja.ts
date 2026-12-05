@@ -4115,9 +4115,13 @@ export const ja = {
     login: {
       apiNotFound: "このインスタンスのアドレスに EdgeEver API が見つかりません。",
       authNotConfigured: "このインスタンスではサインインが設定されていません。",
+      certificateHostMismatch: "インスタンスの証明書が入力したアドレスと一致しません（この IP またはホスト名が証明書に含まれていません）。証明書のホスト名でログインするか、この IP を含む証明書を再発行してください。",
+      certificateUntrusted: "インスタンスの HTTPS 証明書がシステムに信頼されていません。多くの場合、自己署名証明書またはプライベート CA が原因です。その CA 証明書を端末のユーザー証明書ストアにインストールするか、http:// のアドレスを使用してください。",
       cloudflareChallenge: "Cloudflare のブラウザチャレンジがログイン API をブロックしました。インスタンス管理者に API 向けの WAF Challenge ルールの調整を依頼してください。",
+      connectionFailed: "インスタンスに接続できませんでした（接続拒否、名前解決の失敗、またはタイムアウト）。ポート、サービスの状態、端末からアドレスに到達できるかを確認してください。",
       databaseNotReady: "インスタンスのデータベースの準備ができていません。",
       failed: "サインインに失敗しました。しばらくしてから再試行してください。",
+      instanceUrlHint: "自己署名証明書のインスタンスは、先に端末へ CA 証明書をインストールしてください。HTTPS を使わないインスタンスは http:// で始まるアドレスを入力してください。",
       invalidCredentials: "ユーザー名またはパスワードが正しくありません。",
       invalidPasswordConfig: "インスタンスのパスワード設定が無効です。",
       invalidResponse: "サーバーの応答が有効な EdgeEver の応答ではありません。",
@@ -4126,6 +4130,7 @@ export const ja = {
       requestRejected: "インスタンスがリクエストを拒否しました（HTTP {{status}}）。",
       securityPolicyBlocked: "リクエストが EdgeEver に届く前にセキュリティポリシーでブロックされました。Cloudflare Security Events、Access、WAF、またはリバースプロキシのルールを確認してください。",
       serverError: "インスタンスでサーバーエラーが発生しました（HTTP {{status}}）。",
+      tlsHandshakeFailed: "HTTPS ハンドシェイクに失敗しました。このアドレスが HTTPS サービスではない（http のポートなど）か、リバースプロキシの暗号スイートが未対応の可能性があります。スキームとポートを確認し、必要なら http:// を付けてください。",
       unreachable: "インスタンスに接続できません。アドレスとネットワーク接続を確認してください。",
     },
     memoDetail: {

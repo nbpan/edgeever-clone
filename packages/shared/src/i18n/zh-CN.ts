@@ -4125,9 +4125,13 @@ export const zhCN = {
     login: {
       apiNotFound: "该实例地址没有找到 EdgeEver API，请检查地址。",
       authNotConfigured: "这个实例还没有配置登录功能。",
+      certificateHostMismatch: "实例证书与所填地址不匹配（证书里没有这个 IP 或域名）。请改用证书中的域名登录，或为该 IP 重新签发证书。",
+      certificateUntrusted: "实例的 HTTPS 证书不被系统信任，通常是自签名证书或私有 CA。请把该 CA 证书装到手机的用户证书库，或改用 http:// 地址。",
       cloudflareChallenge: "Cloudflare 人机验证拦截了登录接口。请实例管理员调整针对 API 的 WAF Challenge 规则。",
+      connectionFailed: "无法与实例建立连接（连接被拒绝、域名解析失败或超时）。请确认端口、服务状态，以及手机能否访问该地址。",
       databaseNotReady: "实例数据库尚未就绪。",
       failed: "登录失败，请稍后再试。",
+      instanceUrlHint: "自签名证书的实例需先在系统中安装其 CA 证书；没有启用 HTTPS 的实例请填写 http:// 开头的地址。",
       invalidCredentials: "用户名或密码不正确。",
       invalidPasswordConfig: "实例的密码配置无效。",
       invalidResponse: "服务端返回的内容不是有效的 EdgeEver 响应。",
@@ -4136,6 +4140,7 @@ export const zhCN = {
       requestRejected: "实例拒绝了请求（HTTP {{status}}）。",
       securityPolicyBlocked: "登录请求在到达 EdgeEver 前被安全策略拦截。请检查 Cloudflare Security Events、Access、WAF 或反向代理规则。",
       serverError: "实例服务异常（HTTP {{status}}）。",
+      tlsHandshakeFailed: "HTTPS 握手失败：该地址可能不是 HTTPS 服务（例如填了 http 端口），或反向代理的加密套件不被支持。请确认协议与端口，必要时改用 http:// 前缀。",
       unreachable: "无法连接实例，请检查实例地址和网络连接。",
     },
     memoDetail: {

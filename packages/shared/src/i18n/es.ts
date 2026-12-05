@@ -4315,9 +4315,13 @@ export const es = {
     "login": {
       "apiNotFound": "No se encontró ninguna API de EdgeEver en esta dirección de instancia.",
       "authNotConfigured": "El inicio de sesión no está configurado para esta instancia.",
+      "certificateHostMismatch": "El certificado de la instancia no coincide con esta dirección: no incluye esta IP ni este nombre de host. Inicia sesión con el nombre de host del certificado o vuelve a emitirlo para esta IP.",
+      "certificateUntrusted": "El sistema no confía en el certificado HTTPS de esta instancia, normalmente por un certificado autofirmado o una CA privada. Instala esa CA en el almacén de certificados de usuario del dispositivo o usa una dirección http://.",
       "cloudflareChallenge": "Un desafío de navegador de Cloudflare interceptó la API de inicio de sesión. Pide al administrador de la instancia que ajuste la regla de desafío WAF para la API.",
+      "connectionFailed": "No se pudo conectar con la instancia: conexión rechazada, nombre no resuelto o tiempo de espera agotado. Comprueba el puerto, que el servicio esté activo y que el teléfono llegue a la dirección.",
       "databaseNotReady": "La base de datos de la instancia no está lista.",
       "failed": "Error al iniciar sesión. Inténtalo de nuevo más tarde.",
+      "instanceUrlHint": "Las instancias con certificado autofirmado necesitan su CA instalada en el dispositivo; las que no usan HTTPS necesitan una dirección que empiece por http://.",
       "invalidCredentials": "El nombre de usuario o la contraseña son incorrectos.",
       "invalidPasswordConfig": "La configuración de contraseñas de la instancia no es válida.",
       "invalidResponse": "La respuesta del servidor no es una respuesta válida de EdgeEver.",
@@ -4326,6 +4330,7 @@ export const es = {
       "requestRejected": "La instancia rechazó la solicitud (HTTP {{status}}).",
       "securityPolicyBlocked": "Una directiva de seguridad bloqueó la solicitud antes de que llegara a EdgeEver. Comprueba Cloudflare Security Events, Access, WAF o las reglas del proxy inverso.",
       "serverError": "La instancia devolvió un error de servidor (HTTP {{status}}).",
+      "tlsHandshakeFailed": "El handshake HTTPS falló: puede que esta dirección no sea un servicio HTTPS, por ejemplo un puerto http, o que el proxy inverso use un conjunto de cifrado no compatible. Revisa el esquema y el puerto y, si hace falta, usa el prefijo http://.",
       "unreachable": "No se puede conectar con la instancia. Comprueba su dirección y tu conexión de red."
     },
     "memoDetail": {

@@ -4108,9 +4108,13 @@ export const enUS = {
     login: {
       apiNotFound: "No EdgeEver API was found at this instance address.",
       authNotConfigured: "Sign-in is not configured for this instance.",
+      certificateHostMismatch: "The instance certificate does not match this address: it has no entry for this IP or hostname. Sign in with the hostname on the certificate, or reissue the certificate for this IP.",
+      certificateUntrusted: "The system does not trust this instance's HTTPS certificate, which usually means a self-signed certificate or a private CA. Install that CA in the device user certificate store, or use an http:// address.",
       cloudflareChallenge: "A Cloudflare browser challenge intercepted the login API. Ask the instance administrator to adjust the WAF Challenge rule for the API.",
+      connectionFailed: "Could not connect to the instance: connection refused, name resolution failed, or timed out. Check the port, that the service is running, and that the phone can reach the address.",
       databaseNotReady: "The instance database is not ready.",
       failed: "Sign-in failed. Try again later.",
+      instanceUrlHint: "Instances with a self-signed certificate need that CA installed on the device first; instances without HTTPS need an address starting with http://.",
       invalidCredentials: "The username or password is incorrect.",
       invalidPasswordConfig: "The instance password configuration is invalid.",
       invalidResponse: "The server response is not a valid EdgeEver response.",
@@ -4119,6 +4123,7 @@ export const enUS = {
       requestRejected: "The instance rejected the request (HTTP {{status}}).",
       securityPolicyBlocked: "A security policy blocked the request before it reached EdgeEver. Check Cloudflare Security Events, Access, WAF, or reverse-proxy rules.",
       serverError: "The instance returned a server error (HTTP {{status}}).",
+      tlsHandshakeFailed: "The HTTPS handshake failed: this address may not be an HTTPS service, for example an http port, or the reverse proxy uses an unsupported cipher suite. Check the scheme and port, and use an http:// prefix if needed.",
       unreachable: "Unable to reach the instance. Check its address and your network connection.",
     },
     memoDetail: {

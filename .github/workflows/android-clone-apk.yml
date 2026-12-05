@@ -1,0 +1,157 @@
+name: Build Android APK
+
+# Fork-only build: produces an installable arm64 release APK on a GitHub-hosted
+# Ubuntu runner. Unlike `mobile-build.yml` it needs no self-hosted macOS runner,
+# no Google Play signer and no existing Draft Release.
+#
+# Signing: uses `secrets.ANDROID_KEYSTORE_BASE64` when the repository defines it,
+# otherwise generates a throwaway keystore for this run and uploads it as an
+# artifact so later builds can reuse the same signer.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "apps/mobile/**"
+      - "packages/client/**"
+      - "packages/shared/**"
+      - "bun.lock"
+      - ".github/workflows/android-clone-apk.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: edgeever-clone-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Build arm64 release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CI: "1"
+      EXPO_NO_TELEMETRY: "1"
+      KEYSTORE_PASSWORD: edgeever-clone
+      HAS_REPOSITORY_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+
+      - name: Install JavaScript dependencies
+        run: |
+          for attempt in 1 2 3; do
+            if bun install --frozen-lockfile; then
+              exit 0
+            fi
+            if [[ "$attempt" = "3" ]]; then
+              exit 1
+            fi
+            sleep "$((15 * attempt))"
+          done
+
+      - name: Generate Android project
+        working-directory: apps/mobile
+        run: bunx expo prebuild --platform android --no-install
+
+      - name: Verify the network security config reached the manifest
+        working-directory: apps/mobile/android
+        run: |
+          test -f app/src/main/res/xml/network_security_config.xml
+          grep -q 'certificates src="user"' app/src/main/res/xml/network_security_config.xml
+          grep -q 'android:networkSecurityConfig="@xml/network_security_config"' app/src/main/AndroidManifest.xml
+
+      - name: Prepare signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${ANDROID_KEYSTORE_BASE64:-}" ]]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            {
+              echo "KEYSTORE_PASSWORD=${ANDROID_KEYSTORE_PASSWORD}"
+              echo "KEY_ALIAS=${ANDROID_KEY_ALIAS}"
+              echo "KEY_PASSWORD=${ANDROID_KEY_PASSWORD}"
+              echo "KEYSTORE_TYPE=PKCS12"
+            } >> "$GITHUB_ENV"
+          else
+            keytool -genkeypair \
+              -keystore "$RUNNER_TEMP/release.keystore" \
+              -storetype PKCS12 \
+              -alias edgeever-clone \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass "$KEYSTORE_PASSWORD" \
+              -keypass "$KEYSTORE_PASSWORD" \
+              -dname "CN=EdgeEver Clone, O=EdgeEver, C=CN"
+            {
+              echo "KEY_ALIAS=edgeever-clone"
+              echo "KEY_PASSWORD=${KEYSTORE_PASSWORD}"
+              echo "KEYSTORE_TYPE=PKCS12"
+            } >> "$GITHUB_ENV"
+          fi
+
+      - name: Build release APK
+        working-directory: apps/mobile/android
+        env:
+          NODE_ENV: production
+        run: |
+          bash gradlew assembleRelease \
+            --build-cache \
+            --no-daemon \
+            -PreactNativeArchitectures=arm64-v8a \
+            -Pandroid.enableMinifyInReleaseBuilds=false \
+            -Pandroid.enableShrinkResourcesInReleaseBuilds=false \
+            -Pandroid.enablePngCrunchInReleaseBuilds=false \
+            "-Pandroid.injected.signing.store.file=$RUNNER_TEMP/release.keystore" \
+            "-Pandroid.injected.signing.store.password=$KEYSTORE_PASSWORD" \
+            "-Pandroid.injected.signing.key.alias=$KEY_ALIAS" \
+            "-Pandroid.injected.signing.key.password=$KEY_PASSWORD" \
+            "-Pandroid.injected.signing.store.type=$KEYSTORE_TYPE"
+
+      - name: Collect APK
+        run: |
+          set -euo pipefail
+          test -s apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          mkdir -p "$RUNNER_TEMP/apk"
+          cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk \
+            "$RUNNER_TEMP/apk/edgeever-clone-${GITHUB_SHA::7}-arm64-v8a.apk"
+          sha256sum "$RUNNER_TEMP/apk/"*.apk | tee "$RUNNER_TEMP/apk/SHA256SUMS.txt"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: edgeever-clone-android-apk
+          path: ${{ runner.temp }}/apk/*
+          if-no-files-found: error
+
+      - name: Upload generated signing key
+        if: env.HAS_REPOSITORY_KEYSTORE != 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: edgeever-clone-signing-keystore
+          path: ${{ runner.temp }}/release.keystore
+          if-no-files-found: error

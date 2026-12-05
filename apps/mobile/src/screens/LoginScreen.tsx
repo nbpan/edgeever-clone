@@ -19,7 +19,7 @@ import {
   useTwoFactorCopy,
 } from "../components/TotpFlowParts";
 import { formatMobileLoginError } from "../lib/login-error";
-import { formatMobileCopy, useMobileLocale } from "../lib/mobile-locale";
+import { formatMobileCopy, getMobileCatalog, useMobileLocale } from "../lib/mobile-locale";
 import { classifyMfaLoginError, isCompleteTotpCode, isPlausibleRecoveryCode } from "../lib/mobile-totp";
 import { resolveMobileThemeStyles, useMobileTheme, type MobileResolvedTheme } from "../lib/mobile-theme";
 import { useSession } from "../lib/session";
@@ -30,6 +30,7 @@ export const LoginScreen = () => {
   const { resolvedTheme } = useMobileTheme();
   const { resolvedLocale } = useMobileLocale();
   refreshLoginThemeStyles(resolvedTheme);
+  const loginCopy = getMobileCatalog(resolvedLocale).mobile.login;
   const { t: twoFactor } = useTwoFactorCopy();
   const { completeMfaSignIn, signIn } = useSession();
   const [baseUrl, setBaseUrl] = useState("");
@@ -211,6 +212,7 @@ export const LoginScreen = () => {
                     style={styles.input}
                     value={baseUrl}
                   />
+                  <Text style={styles.hint}>{loginCopy.instanceUrlHint}</Text>
                 </View>
 
                 <View style={styles.field}>
@@ -342,6 +344,11 @@ const baseLoginStyles = StyleSheet.create({
     fontSize: 16,
     minHeight: 48,
     paddingHorizontal: 14,
+  },
+  hint: {
+    color: "#64748b",
+    fontSize: 12,
+    lineHeight: 17,
   },
   verificationInput: { borderColor: "#e2e8f0" },
   stepTitle: {

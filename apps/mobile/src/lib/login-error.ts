@@ -9,7 +9,86 @@ const appendDiagnostics = (
   message: string,
   diagnosticCode: string,
   rayId?: string,
-) => `${message}\n${diagnosticCode}${rayId ? ` · Ray ID: ${rayId}` : ""}`;
+  detail?: string,
+) => `${message}\n${diagnosticCode}${detail ? ` · ${detail}` : ""}${rayId ? ` · Ray ID: ${rayId}` : ""}`;
+
+type NativeFailureKey =
+  | "certificateHostMismatch"
+  | "certificateUntrusted"
+  | "connectionFailed"
+  | "tlsHandshakeFailed";
+
+/**
+ * `expo/fetch` replaces native transport errors with a plain `Error` whose message
+ * is `fetch failed: <platform text>` (Expo's FetchErrors), so the platform text is
+ * the only signal left. React Native's own fetch reports `TypeError` instead, and a
+ * WebView/browser reports "Failed to fetch".
+ *
+ * Without these rules every TLS, DNS or connect failure collapsed into the generic
+ * "try again later" copy, which hid self-signed certificate problems from self-hosters.
+ */
+const CERTIFICATE_HOST_MISMATCH =
+  /hostname\s+\S+\s+not verified|certificate is not valid for|not valid for (?:this )?(?:host|server)|no subject alternative|does not match (?:the )?(?:host|address)|sslpeerunverified/i;
+
+const CERTIFICATE_UNTRUSTED =
+  /trust anchor|certpath|certificate_unknown|self[- ]signed|certificate for this server is invalid|certificate has unknown root|unable to (?:verify|find) (?:the )?(?:certificate|acceptable)|certificate (?:verification )?(?:failed|invalid|untrusted)|nsurlerror[^0-9]*-?\s*120[23]/i;
+
+const TLS_HANDSHAKE_FAILED =
+  /sslhandshake|ssl[\s_]?(?:exception|error)|handshake (?:failed|failure|error)|wrong version number|unsupported (?:cipher|protocol|tls)|no cipher suites|econnreset|connection (?:closed|reset) during/i;
+
+const CONNECTION_REFUSED = /econnrefused|connection refused|failed to connect|no route to host|host is down/i;
+
+const DNS_RESOLUTION_FAILED =
+  /unable to resolve host|no address associated|unknownhost|nodename nor servname|getaddrinfo|eai_again|enotfound|name or service not known|dns (?:lookup|resolution) failed/i;
+
+const CONNECTION_TIMEOUT = /timed?\s?out|timeout|nsurlerror[^0-9]*-?\s*1001/i;
+
+const NATIVE_FETCH_FAILURE = /^(?:fetch failed|network request failed|network error)\b/i;
+
+const TRANSPORT_CONTEXT = /(?:fetch failed|connect|socket|request|network|host|address|resolve)/i;
+
+const readErrorText = (error: Error) => {
+  const cause = (error as Error & { cause?: unknown }).cause;
+  const causeText = cause instanceof Error ? cause.message : typeof cause === "string" ? cause : "";
+  return `${error.message} ${causeText}`.replace(/\s+/g, " ").trim();
+};
+
+export const describeNativeFetchFailure = (
+  error: unknown,
+): { key: NativeFailureKey; code: string; detail?: string } | null => {
+  if (!(error instanceof Error) || error instanceof TypeError) {
+    // `TypeError` keeps its own "unreachable" copy, which fits browser and RN fetch.
+    return null;
+  }
+  const text = readErrorText(error);
+  if (!text) {
+    return null;
+  }
+
+  if (CERTIFICATE_HOST_MISMATCH.test(text)) {
+    return { key: "certificateHostMismatch", code: "certificate_host_mismatch" };
+  }
+  if (CERTIFICATE_UNTRUSTED.test(text)) {
+    return { key: "certificateUntrusted", code: "certificate_untrusted" };
+  }
+  if (TLS_HANDSHAKE_FAILED.test(text)) {
+    return { key: "tlsHandshakeFailed", code: "tls_handshake_failed" };
+  }
+  if (CONNECTION_REFUSED.test(text)) {
+    return { key: "connectionFailed", code: "connection_refused" };
+  }
+  if (DNS_RESOLUTION_FAILED.test(text)) {
+    return { key: "connectionFailed", code: "dns_resolution_failed" };
+  }
+  if (CONNECTION_TIMEOUT.test(text) && TRANSPORT_CONTEXT.test(text)) {
+    return { key: "connectionFailed", code: "connection_timeout" };
+  }
+  if (!NATIVE_FETCH_FAILURE.test(text)) {
+    return null;
+  }
+  // An unrecognized transport failure still deserves more than "try again later".
+  return { key: "connectionFailed", code: "network_error", detail: text.slice(0, 200) };
+};
 
 export const formatMobileLoginError = (error: unknown, locale: MobileLoginLocale) => {
   if (error instanceof ApiRequestError) {
@@ -103,6 +182,16 @@ export const formatMobileLoginError = (error: unknown, locale: MobileLoginLocale
     return appendDiagnostics(
       getMobileCatalog(locale).mobile.login.invalidResponse,
       "invalid_instance_response",
+    );
+  }
+
+  const nativeFailure = describeNativeFetchFailure(error);
+  if (nativeFailure) {
+    return appendDiagnostics(
+      getMobileCatalog(locale).mobile.login[nativeFailure.key],
+      nativeFailure.code,
+      undefined,
+      nativeFailure.detail,
     );
   }
 

@@ -4115,9 +4115,13 @@ export const pl = {
     login: {
       apiNotFound: "Pod tym adresem instancji nie znaleziono API EdgeEver.",
       authNotConfigured: "Logowanie nie jest skonfigurowane w tej instancji.",
+      certificateHostMismatch: "Certyfikat instancji nie pasuje do tego adresu: brak wpisu dla tego IP lub nazwy hosta. Zaloguj się nazwą hosta z certyfikatu albo wystaw certyfikat dla tego IP.",
+      certificateUntrusted: "System nie ufa certyfikatowi HTTPS tej instancji, co zwykle oznacza certyfikat z podpisem własnym lub prywatne CA. Zainstaluj to CA w magazynie certyfikatów użytkownika na urządzeniu albo użyj adresu http://.",
       cloudflareChallenge: "Weryfikacja przeglądarki Cloudflare zablokowała API logowania. Poproś administratora instancji o dostosowanie reguły WAF Challenge dla API.",
+      connectionFailed: "Nie można połączyć się z instancją: połączenie odrzucone, nazwa nierozwiązana lub przekroczony czas. Sprawdź port, stan usługi i czy telefon ma dostęp do adresu.",
       databaseNotReady: "Baza danych instancji nie jest gotowa.",
       failed: "Logowanie nie powiodło się. Spróbuj ponownie później.",
+      instanceUrlHint: "Instancje z certyfikatem z podpisem własnym wymagają najpierw instalacji CA na urządzeniu; instancje bez HTTPS wymagają adresu zaczynającego się od http://.",
       invalidCredentials: "Nieprawidłowa nazwa użytkownika lub hasło.",
       invalidPasswordConfig: "Konfiguracja hasła instancji jest nieprawidłowa.",
       invalidResponse: "Odpowiedź serwera nie jest prawidłową odpowiedzią EdgeEver.",
@@ -4126,6 +4130,7 @@ export const pl = {
       requestRejected: "Instancja odrzuciła żądanie (HTTP {{status}}).",
       securityPolicyBlocked: "Polityka bezpieczeństwa zablokowała żądanie, zanim dotarło do EdgeEver. Sprawdź Cloudflare Security Events, Access, WAF lub reguły reverse proxy.",
       serverError: "Instancja zwróciła błąd serwera (HTTP {{status}}).",
+      tlsHandshakeFailed: "Uzgadnianie HTTPS nie powiodło się: ten adres może nie być usługą HTTPS, np. port http, albo proxy odwrotne używa nieobsługiwanego zestawu szyfrów. Sprawdź schemat i port, a w razie potrzeby użyj prefiksu http://.",
       unreachable: "Nie można połączyć się z instancją. Sprawdź jej adres i połączenie sieciowe.",
     },
     memoDetail: {

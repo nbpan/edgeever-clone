@@ -4315,9 +4315,13 @@ export const de = {
     "login": {
       "apiNotFound": "Unter dieser Instanzadresse wurde keine EdgeEver-API gefunden.",
       "authNotConfigured": "Die Anmeldung ist für diese Instanz nicht konfiguriert.",
+      "certificateHostMismatch": "Das Zertifikat der Instanz passt nicht zu dieser Adresse: kein Eintrag für diese IP oder diesen Hostnamen. Melde dich mit dem Hostnamen aus dem Zertifikat an oder stelle das Zertifikat für diese IP neu aus.",
+      "certificateUntrusted": "Das System vertraut dem HTTPS-Zertifikat dieser Instanz nicht, meist wegen eines selbstsignierten Zertifikats oder einer privaten CA. Installiere diese CA im Benutzer-Zertifikatsspeicher des Geräts oder verwende eine http://-Adresse.",
       "cloudflareChallenge": "Eine Cloudflare-Browser-Challenge hat die Login-API abgefangen. Bitten Sie den Instanzadministrator, die WAF-Challenge-Regel für die API anzupassen.",
+      "connectionFailed": "Keine Verbindung zur Instanz möglich: Verbindung abgelehnt, Name nicht auflösbar oder Zeitüberschreitung. Prüfe Port, Dienststatus und ob das Telefon die Adresse erreicht.",
       "databaseNotReady": "Die Instanz-Datenbank ist nicht bereit.",
       "failed": "Anmeldung fehlgeschlagen. Versuchen Sie es später erneut.",
+      "instanceUrlHint": "Instanzen mit selbstsigniertem Zertifikat brauchen zuerst die CA auf dem Gerät; Instanzen ohne HTTPS brauchen eine Adresse mit http://.",
       "invalidCredentials": "Der Benutzername oder das Passwort ist falsch.",
       "invalidPasswordConfig": "Die Passwortkonfiguration der Instanz ist ungültig.",
       "invalidResponse": "Die Serverantwort ist keine gültige EdgeEver-Antwort.",
@@ -4326,6 +4330,7 @@ export const de = {
       "requestRejected": "Die Instanz hat die Anforderung abgelehnt (HTTP {{status}}).",
       "securityPolicyBlocked": "Eine Sicherheitsrichtlinie hat die Anforderung blockiert, bevor sie EdgeEver erreichte. Überprüfen Sie Cloudflare-Sicherheitsereignisse, Access, WAF oder Reverse-Proxy-Regeln.",
       "serverError": "Die Instanz hat einen Serverfehler zurückgegeben (HTTP {{status}}).",
+      "tlsHandshakeFailed": "Der HTTPS-Handshake ist fehlgeschlagen: Diese Adresse ist vermutlich kein HTTPS-Dienst, zum Beispiel ein http-Port, oder der Reverse-Proxy nutzt eine nicht unterstützte Cipher-Suite. Prüfe Schema und Port und nutze bei Bedarf das Präfix http://.",
       "unreachable": "Instanz kann nicht erreicht werden. Überprüfen Sie die Adresse und Ihre Netzwerkverbindung."
     },
     "memoDetail": {
