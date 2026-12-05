@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ApiRequestError } from "@edgeever/client";
-import { describeNativeFetchFailure, formatMobileLoginError, MISSING_MOBILE_SESSION_MESSAGE } from "./login-error.ts";
+import { describeNativeFetchFailure, formatMobileLoginError, isCertificateTrustFailure, MISSING_MOBILE_SESSION_MESSAGE } from "./login-error.ts";
 
 describe("mobile login error messages", () => {
   test("explains a Cloudflare challenge and preserves its Ray ID", () => {
@@ -116,5 +116,19 @@ describe("mobile login error messages", () => {
     expect(describeNativeFetchFailure(new TypeError("Network request failed"))).toBeNull();
     expect(formatMobileLoginError(new Error("Database locked"), "en-US"))
       .toBe("Sign-in failed. Try again later.\nunexpected_login_error");
+  });
+
+  test("offers certificate details only for certificate failures", () => {
+    expect(isCertificateTrustFailure(new Error(
+      "fetch failed: java.security.cert.CertPathValidatorException: Trust anchor for certification path not found.",
+    ))).toBe(true);
+    expect(isCertificateTrustFailure(new Error(
+      "fetch failed: javax.net.ssl.SSLPeerUnverifiedException: Hostname 10.0.0.2 not verified:",
+    ))).toBe(true);
+    expect(isCertificateTrustFailure(new Error(
+      "fetch failed: javax.net.ssl.SSLException: Unsupported or unrecognized SSL message",
+    ))).toBe(false);
+    expect(isCertificateTrustFailure(new ApiRequestError("Unauthorized", 401))).toBe(false);
+    expect(isCertificateTrustFailure(new TypeError("Failed to fetch"))).toBe(false);
   });
 });

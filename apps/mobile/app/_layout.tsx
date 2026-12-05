@@ -15,6 +15,11 @@ import { MobileThemeProvider, useMobileTheme } from "../src/lib/mobile-theme";
 import { MobileLocaleProvider } from "../src/lib/mobile-locale";
 import { AppDialogProvider } from "../src/components/AppDialogProvider";
 import { MobileUpdateProvider } from "../src/lib/mobile-update";
+import { installMobileTls } from "../src/lib/tls-trust";
+
+// Must run before the first request: the OkHttp client is created once and cached, so a
+// self-signed certificate accepted during sign-in only applies if the client is ours.
+installMobileTls();
 
 void SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ duration: 300, fade: true });

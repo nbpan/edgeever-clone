@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   KeyboardAvoidingView,
   Linking,
+  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -18,8 +19,13 @@ import {
   TotpRecoveryCodeInput,
   useTwoFactorCopy,
 } from "../components/TotpFlowParts";
-import { formatMobileLoginError } from "../lib/login-error";
+import { formatMobileLoginError, isCertificateTrustFailure } from "../lib/login-error";
 import { formatMobileCopy, getMobileCatalog, useMobileLocale } from "../lib/mobile-locale";
+import {
+  readRejectedCertificate,
+  trustRejectedCertificate,
+  type RejectedCertificate,
+} from "../lib/tls-trust";
 import { classifyMfaLoginError, isCompleteTotpCode, isPlausibleRecoveryCode } from "../lib/mobile-totp";
 import { resolveMobileThemeStyles, useMobileTheme, type MobileResolvedTheme } from "../lib/mobile-theme";
 import { useSession } from "../lib/session";
@@ -42,6 +48,8 @@ export const LoginScreen = () => {
   const [mfa, setMfa] = useState<{ challenge: MfaChallenge; baseUrl: string; username: string; method: "totp" | "recovery" } | null>(null);
   const [mfaCode, setMfaCode] = useState("");
   const [recoveryCode, setRecoveryCode] = useState("");
+  // Certificate the instance presented when the request failed; the user decides.
+  const [certificatePrompt, setCertificatePrompt] = useState<{ certificate: RejectedCertificate; message: string } | null>(null);
 
   const canSubmit = baseUrl.trim() && username.trim() && password;
   const canSubmitMfa = mfa
@@ -66,11 +74,33 @@ export const LoginScreen = () => {
         setRecoveryCode("");
         setMfa({ challenge, baseUrl, username: username.trim(), method: "totp" });
       } else {
-        setError(formatMobileLoginError(signInError, resolvedLocale));
+        const message = formatMobileLoginError(signInError, resolvedLocale);
+        const certificate = isCertificateTrustFailure(signInError)
+          ? readRejectedCertificate(baseUrl)
+          : null;
+        if (certificate) {
+          setCertificatePrompt({ certificate, message });
+        } else {
+          setError(message);
+        }
       }
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const dismissCertificatePrompt = () => {
+    setError(certificatePrompt?.message ?? null);
+    setCertificatePrompt(null);
+  };
+
+  const acceptCertificate = () => {
+    if (!certificatePrompt) {
+      return;
+    }
+    trustRejectedCertificate(certificatePrompt.certificate);
+    setCertificatePrompt(null);
+    void handleSubmit();
   };
 
   const backToPassword = (message: string | null) => {
@@ -257,6 +287,53 @@ export const LoginScreen = () => {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <Modal
+        animationType="fade"
+        onRequestClose={dismissCertificatePrompt}
+        transparent
+        visible={certificatePrompt !== null}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>{loginCopy.certificateDialogTitle}</Text>
+            <Text style={styles.modalBody}>{loginCopy.certificateDialogBody}</Text>
+            <ScrollView style={styles.modalDetails} showsVerticalScrollIndicator={false}>
+              {certificatePrompt
+                ? [
+                  [loginCopy.certificateFieldHost, certificatePrompt.certificate.host],
+                  [loginCopy.certificateFieldSubject, certificatePrompt.certificate.subject],
+                  [loginCopy.certificateFieldIssuer, certificatePrompt.certificate.issuer],
+                  [
+                    loginCopy.certificateFieldValidity,
+                    `${certificatePrompt.certificate.validFrom} → ${certificatePrompt.certificate.validTo}`,
+                  ],
+                  [loginCopy.certificateFieldFingerprint, certificatePrompt.certificate.sha256],
+                ].map(([label, value]) => (
+                  <View key={label} style={styles.modalDetailRow}>
+                    <Text style={styles.modalDetailLabel}>{label}</Text>
+                    <Text selectable style={styles.modalDetailValue}>{value}</Text>
+                  </View>
+                ))
+                : null}
+            </ScrollView>
+            <Pressable
+              accessibilityRole="button"
+              onPress={acceptCertificate}
+              style={({ pressed }) => [styles.button, pressed ? styles.buttonPressed : null]}
+            >
+              <Text style={styles.buttonText}>{loginCopy.certificateTrustAction}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={dismissCertificatePrompt}
+              style={({ pressed }) => [styles.modalCancel, pressed ? styles.modalCancelPressed : null]}
+            >
+              <Text style={styles.modalCancelText}>{loginCopy.certificateCancelAction}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -349,6 +426,69 @@ const baseLoginStyles = StyleSheet.create({
     color: "#64748b",
     fontSize: 12,
     lineHeight: 17,
+  },
+  modalBackdrop: {
+    alignItems: "center",
+    backgroundColor: "rgba(15, 23, 42, 0.55)",
+    flex: 1,
+    justifyContent: "center",
+    padding: 20,
+  },
+  modalCard: {
+    backgroundColor: "#ffffff",
+    borderRadius: 16,
+    gap: 12,
+    maxHeight: "86%",
+    maxWidth: 460,
+    padding: 20,
+    width: "100%",
+  },
+  modalTitle: {
+    color: "#0f172a",
+    fontSize: 18,
+    fontWeight: "800",
+  },
+  modalBody: {
+    color: "#475569",
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  modalDetails: {
+    backgroundColor: "#f8fafc",
+    borderColor: "#e2e8f0",
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  modalDetailRow: {
+    gap: 2,
+    paddingVertical: 6,
+  },
+  modalDetailLabel: {
+    color: "#64748b",
+    fontSize: 11,
+    fontWeight: "700",
+    textTransform: "uppercase",
+  },
+  modalDetailValue: {
+    color: "#0f172a",
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  modalCancel: {
+    alignItems: "center",
+    borderRadius: 10,
+    justifyContent: "center",
+    minHeight: 44,
+  },
+  modalCancelPressed: {
+    backgroundColor: "#f1f5f9",
+  },
+  modalCancelText: {
+    color: "#475569",
+    fontSize: 15,
+    fontWeight: "700",
   },
   verificationInput: { borderColor: "#e2e8f0" },
   stepTitle: {

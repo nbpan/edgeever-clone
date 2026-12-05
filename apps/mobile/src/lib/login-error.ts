@@ -90,6 +90,15 @@ export const describeNativeFetchFailure = (
   return { key: "connectionFailed", code: "network_error", detail: text.slice(0, 200) };
 };
 
+/**
+ * True when sign-in failed on the instance certificate, which is the only case where the
+ * app can offer to show the certificate and continue anyway.
+ */
+export const isCertificateTrustFailure = (error: unknown) => {
+  const failure = describeNativeFetchFailure(error);
+  return failure?.key === "certificateHostMismatch" || failure?.key === "certificateUntrusted";
+};
+
 export const formatMobileLoginError = (error: unknown, locale: MobileLoginLocale) => {
   if (error instanceof ApiRequestError) {
     const rayId = error.responseDiagnostics?.rayId;
