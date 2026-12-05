@@ -103,7 +103,8 @@
       ],
       "expo-sqlite",
       "expo-font",
-      "./plugins/with-network-security-config.cjs"
+      "./plugins/with-network-security-config.cjs",
+      "./plugins/with-android-build-memory.cjs"
     ],
     "experiments": {
       "typedRoutes": true

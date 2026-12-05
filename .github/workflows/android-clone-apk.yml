@@ -82,6 +82,8 @@ jobs:
           grep -q 'certificates src="user"' android/app/src/main/res/xml/network_security_config.xml
           grep -q 'android:networkSecurityConfig="@xml/network_security_config"' android/app/src/main/AndroidManifest.xml
           bunx expo-modules-autolinking resolve --platform android | grep -q "org.edgeever.tls.EdgeEverTlsModule"
+          grep -q "MaxMetaspaceSize=1536m" android/gradle.properties
+          grep -q "kotlin.daemon.jvmargs=-Xmx3g" android/gradle.properties
 
       - name: Prepare signing key
         env:
@@ -125,9 +127,15 @@ jobs:
         env:
           NODE_ENV: production
         run: |
-          bash gradlew assembleRelease \
+          set -uo pipefail
+          LOG="$RUNNER_TEMP/gradle-build.log"
+          # Gradle prints one line per task with --console=plain; the heartbeat keeps the
+          # log alive across the long silent phases (Metro, KSP, CMake, R8).
+          setsid bash gradlew assembleRelease \
             --build-cache \
             --no-daemon \
+            --console=plain \
+            --stacktrace \
             -PreactNativeArchitectures=arm64-v8a \
             -Pandroid.enableMinifyInReleaseBuilds=false \
             -Pandroid.enableShrinkResourcesInReleaseBuilds=false \
@@ -136,7 +144,28 @@ jobs:
             "-Pandroid.injected.signing.store.password=$KEYSTORE_PASSWORD" \
             "-Pandroid.injected.signing.key.alias=$KEY_ALIAS" \
             "-Pandroid.injected.signing.key.password=$KEY_PASSWORD" \
-            "-Pandroid.injected.signing.store.type=$KEYSTORE_TYPE"
+            "-Pandroid.injected.signing.store.type=$KEYSTORE_TYPE" \
+            > "$LOG" 2>&1 &
+          pid=$!
+          deadline=$((SECONDS + 5400))
+          while kill -0 "$pid" 2>/dev/null && (( SECONDS < deadline )); do
+            sleep 60
+            echo "…${SECONDS}s: $(grep -aE '^> Task' "$LOG" | tail -n 1 || true)"
+          done
+          if kill -0 "$pid" 2>/dev/null; then
+            echo "::error::Gradle was still running after 90 minutes; stopping it."
+            kill -TERM -"$pid" 2>/dev/null || true
+            sleep 10
+            kill -KILL -"$pid" 2>/dev/null || true
+          fi
+          status=0
+          wait "$pid" || status=$?
+          grep -aE '^> Task|BUILD SUCCESSFUL|BUILD FAILED|^e: |^FAILURE' "$LOG" | tail -n 40 || true
+          if (( status != 0 )); then
+            echo "=== last 150 log lines ==="
+            tail -n 150 "$LOG"
+          fi
+          exit "$status"
 
       - name: Collect APK
         run: |
