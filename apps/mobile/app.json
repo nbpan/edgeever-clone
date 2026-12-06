@@ -3,7 +3,7 @@
     "name": "EdgeEver",
     "slug": "edgeever",
     "scheme": "edgeever",
-    "version": "2.40.0",
+    "version": "2.43.0",
     "runtimeVersion": {
       "policy": "appVersion"
     },
@@ -32,7 +32,7 @@
     },
     "android": {
       "package": "org.edgeever.mobile",
-      "versionCode": 282,
+      "versionCode": 285,
       "adaptiveIcon": {
         "backgroundColor": "#24CF83",
         "backgroundImage": "./assets/icon.png",
@@ -102,9 +102,7 @@
         }
       ],
       "expo-sqlite",
-      "expo-font",
-      "./plugins/with-network-security-config.cjs",
-      "./plugins/with-android-build-memory.cjs"
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true

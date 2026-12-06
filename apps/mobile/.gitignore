@@ -16,5 +16,3 @@ modules/edgeever-keyboard/android/build/
 modules/edgeever-app-installer/android/build/
 !modules/edgeever-app-store/android/
 modules/edgeever-app-store/android/build/
-!modules/edgeever-tls/android/
-modules/edgeever-tls/android/build/
